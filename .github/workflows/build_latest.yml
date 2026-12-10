@@ -5,7 +5,16 @@ on: [push]
 jobs:
   build:
  
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: N_m3u8DL-CLI_latest
+          - os: windows-11-arm
+            artifact: N_m3u8DL-CLI_latest_arm64
  
     steps:
     - uses: actions/checkout@v1
@@ -22,13 +31,15 @@ jobs:
         ACTIONS_ALLOW_UNSECURE_COMMANDS: 'true'
      
     - name: Restore NuGet Packages
-      run: nuget restore N_m3u8DL-CLI.sln
+      run: |
+        nuget restore N_m3u8DL-CLI.sln
+        nuget install Microsoft.NETFramework.ReferenceAssemblies.net46 -Version 1.0.3 -OutputDirectory packages
  
     - name: Build 
-      run: msbuild N_m3u8DL-CLI.sln /p:Configuration=Release /p:DebugSymbols=false /p:DebugType=None
+      run: msbuild N_m3u8DL-CLI.sln /p:Configuration=Release /p:DebugSymbols=false /p:DebugType=None /p:TargetFrameworkRootPath=${{ github.workspace }}\packages\Microsoft.NETFramework.ReferenceAssemblies.net46.1.0.3\build
  
     - name: Upload Artifact
-      uses: actions/upload-artifact@v1.0.0
+      uses: actions/upload-artifact@v4
       with:
-        name: N_m3u8DL-CLI_latest
+        name: ${{ matrix.artifact }}
         path: N_m3u8DL-CLI\bin\Release\N_m3u8DL-CLI.exe
